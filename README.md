@@ -3,9 +3,44 @@
 [![CI](https://github.com/PlatformStackPulse/tf-molecule-elasticache-redis-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-molecule-elasticache-redis-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Production-grade AWS ElastiCache for Redis molecule: a replication group with
+subnet placement, a tuned parameter group, encryption in-transit and at-rest,
+and multi-AZ automatic failover. Composes three PlatformStackPulse atoms
+(subnet group, parameter group, replication group) behind a single tf-label
+identity so naming and tagging stay consistent.
 
-Production Redis cluster with subnet placement, tuned parameters, encryption in-transit and at-rest, and multi-AZ automatic failover.
+## Features
+
+- **Replication group** — multi-node Redis with configurable `node_type` and `num_cache_clusters`.
+- **Multi-AZ automatic failover** — `automatic_failover_enabled` + `multi_az_enabled` on by default.
+- **Encryption everywhere** — at-rest and in-transit encryption enabled unconditionally; optional `auth_token`.
+- **Subnet placement** — private-subnet placement via a managed ElastiCache subnet group.
+- **Tuned parameters** — dedicated parameter group with a configurable `parameter_group_family` and custom `parameters`.
+- **Backups & maintenance** — configurable `snapshot_retention_limit`, `snapshot_window`, and `maintenance_window`.
+- **Consistent naming/tagging** — tf-label (`module.this`) drives resource names and tags.
+- **Toggleable** — set `enabled = false` to create nothing (all outputs become `null`).
+
+## Usage
+
+```hcl
+module "redis" {
+  source = "git::https://github.com/PlatformStackPulse/tf-molecule-elasticache-redis-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "cache"
+
+  subnet_ids         = ["subnet-0aaaa1111bbbb2222", "subnet-0cccc3333dddd4444"]
+  security_group_ids = ["sg-0123456789abcdef0"]
+
+  node_type          = "cache.t3.small"
+  num_cache_clusters = 2
+
+  tags = {
+    Team = "platform"
+  }
+}
+```
 
 ## Module Documentation
 
@@ -83,3 +118,21 @@ No resources.
 | <a name="output_reader_endpoint"></a> [reader\_endpoint](#output\_reader\_endpoint) | Reader endpoint address for reads |
 | <a name="output_subnet_group_name"></a> [subnet\_group\_name](#output\_subnet\_group\_name) | Name of the subnet group |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use a mock AWS provider (no real AWS calls, no credentials) and run
+against `terraform plan`. They assert on plan-known values — the tf-label id
+used for the subnet/parameter group names, input pass-throughs, and the
+disabled (`enabled = false`) case producing `null` outputs.
+
+```bash
+# Unit tests (mocked — safe to run anywhere)
+make test-unit
+# or directly:
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Integration tests (require real AWS credentials)
+make test-integration
+```
