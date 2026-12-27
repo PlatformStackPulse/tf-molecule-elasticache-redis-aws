@@ -30,7 +30,7 @@ identity so naming and tagging stay consistent.
 
 ```hcl
 module "redis" {
-  source = "git::https://github.com/PlatformStackPulse/tf-molecule-elasticache-redis-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-molecule-elasticache-redis-aws.git?ref=v1.2.1"
 
   namespace = "eg"
   stage     = "prod"
